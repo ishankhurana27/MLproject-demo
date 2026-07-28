@@ -13,8 +13,6 @@ jobs:
   build:
     name: Build and push image to ECR
     runs-on: ubuntu-latest
-    outputs:
-      image: ${{ steps.build.outputs.image }}
     steps:
       - uses: actions/checkout@v4
 
@@ -39,7 +37,6 @@ jobs:
             -t $REGISTRY/$ECR_REPOSITORY:latest .
           docker push $REGISTRY/$ECR_REPOSITORY:$GITHUB_SHA
           docker push $REGISTRY/$ECR_REPOSITORY:latest
-          echo "image=$REGISTRY/$ECR_REPOSITORY:$GITHUB_SHA" >> $GITHUB_OUTPUT
 
   deploy:
     name: Deploy on EC2
@@ -54,17 +51,24 @@ jobs:
           aws-region: ${{ secrets.AWS_REGION }}
 
       - name: Log in to Amazon ECR
+        id: login-ecr
         uses: aws-actions/amazon-ecr-login@v2
 
+      # The registry URL is rebuilt here rather than passed from the build job:
+      # configure-aws-credentials masks the AWS account ID, and GitHub scrubs
+      # masked values out of job outputs, which would arrive as an empty string.
       - name: Pull and restart container
+        env:
+          REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+          IMAGE_TAG: ${{ github.sha }}
         run: |
-          docker pull ${{ needs.build.outputs.image }}
+          docker pull $REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG
           docker rm -f $CONTAINER_NAME 2>/dev/null || true
           docker run -d \
             --name $CONTAINER_NAME \
             --restart unless-stopped \
             -p 80:8080 \
-            ${{ needs.build.outputs.image }}
+            $REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG
 
       - name: Health check
         run: |
