@@ -1,0 +1,20 @@
+# Keep artifacts/ — model.pkl and preprocessor.pkl are needed at runtime
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+.git/
+.github/
+.gitignore
+
+notebook/
+catboost_info/
+logs/
+*.log
+*.bak
+
+.ebextensions/
+Dockerfile
+.dockerignore
+README.md

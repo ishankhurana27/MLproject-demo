@@ -1,0 +1,16 @@
+# Runtime-only dependencies for the Flask prediction service.
+#
+# Deliberately EXCLUDES catboost, xgboost, matplotlib and seaborn: those are
+# training/EDA tools and the serving path never imports them. Dropping them
+# takes the Docker image from ~2.4 GB to a fraction of that.
+#
+# Versions must stay in sync with requirements.txt — artifacts/model.pkl and
+# preprocessor.pkl were pickled by these exact versions.
+#
+# NOTE: if you retrain and a CatBoost/XGBoost model wins, unpickling will fail
+# here. Add the winning library back to this file if that happens.
+pandas==3.0.3
+numpy==2.4.6
+scikit-learn==1.9.0
+Flask==3.1.3
+gunicorn==23.0.0
